@@ -1,0 +1,185 @@
+{
+  "name": "Daily Rain Prediction Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "Kagal"
+            },
+            {
+              "name": "appid",
+              "value": "bc0ccd8d0b6ab576d6ce0bbdde7ee876"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        240,
+        -48
+      ],
+      "id": "3aab9519-d8ee-44e5-8064-dfe438e32293",
+      "name": "Get Weather"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        32,
+        -128
+      ],
+      "id": "bb788c45-24a0-4006-893c-40c5a26666ea",
+      "name": "Cron"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read humidity from previous node\nconst humidity = items[0].json.main.humidity;\n\n// Simple rule-based prediction\nlet prediction = humidity > 70 ? \"Rain\" : \"No Rain\";\n\n// Output both humidity and prediction\nreturn [\n  {\n    json: {\n      humidity,\n      prediction\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -48
+      ],
+      "id": "a8a44573-6382-4699-ab74-649d9e6cdb8f",
+      "name": "Predict Rain",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d5050cd1-61ab-45c2-a78e-bdfd10901f42",
+              "leftValue": "={{$json[\"prediction\"]}}\n",
+              "rightValue": "Rain",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        -48
+      ],
+      "id": "1a71200b-ba28-413e-8a4e-2c7637b3c7aa",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "fromEmail": "magdumaditya2293@gmail.com",
+        "toEmail": "magdumaditya2293@gmail.com",
+        "subject": "Rain Alert Today!",
+        "emailFormat": "text",
+        "text": "=Prediction: {{ $json.prediction }}\nHumidity: {{ $json.humidity }}%\n\nDon't forget your umbrella ☔\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        864,
+        -144
+      ],
+      "id": "497a3711-4b37-4a3c-b749-3c7a030f7760",
+      "name": "Rain Alert",
+      "webhookId": "8c5a286c-1fd4-4b2d-a101-c11483534f13",
+      "credentials": {
+        "smtp": {
+          "id": "m9b7RbJlnNjqrZn3",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cron": {
+      "main": [
+        [
+          {
+            "node": "Get Weather",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Weather": {
+      "main": [
+        [
+          {
+            "node": "Predict Rain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Predict Rain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Rain Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ca222ea8-b83e-4782-99aa-14f01eed1d7d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "90a4ccbdce08222516e2d13a6fc2b411fa59f39f56f689e9ed2a609c66528867"
+  },
+  "id": "nxJy49iNQVnx3aBf",
+  "tags": []
+}
